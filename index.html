@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HĐTN 11 – Ôn tập nhanh theo chủ đề</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#1E3A8A', /* Xanh đậm */
+                        secondary: '#D97706', /* Vàng đậm */
+                        accent: '#DB2777', /* Hồng đậm */
+                        light: '#FDF8F5', /* Nền sáng mềm mại */
+                    },
+                    borderRadius: {
+                        'xl': '1rem',
+                        '2xl': '1.5rem',
+                        '3xl': '2rem',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- React & Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            background-color: #FDF8F5;
+            background-image: radial-gradient(#DB2777 0.5px, transparent 0.5px), radial-gradient(#DB2777 0.5px, #FDF8F5 0.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            background-attachment: fixed;
+            color: #1f2937;
+        }
+        
+        /* Smooth bounce animation for cards and buttons */
+        .hover-bounce {
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .hover-bounce:hover {
+            transform: translateY(-5px) scale(1.02);
+        }
+        .btn-active:active {
+            transform: scale(0.95);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #D97706; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #DB2777; }
+
+        /* Fancy shadows */
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .text-shadow { text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+        
+        /* Progress bar animation */
+        .progress-bar-fill {
+            transition: width 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- DỮ LIỆU ---
+        const TOPICS = [
+            { id: 1, name: "Xây dựng và phát triển nhà trường", keywords: ["quan hệ thầy cô", "bạn bè", "mạng xã hội", "truyền thống", "Đoàn Thanh niên"], summary: ["Phát triển mối quan hệ tốt đẹp với thầy cô, bạn bè.", "Sử dụng mạng xã hội văn minh, an toàn.", "Tích cực tham gia hoạt động Đoàn và truyền thống nhà trường."] },
+            { id: 2, name: "Khám phá bản thân", keywords: ["điểm mạnh", "điểm yếu", "tự tin", "thích ứng", "sở trường", "định hướng"], summary: ["Nhận diện điểm mạnh, điểm yếu, sở trường.", "Rèn luyện sự tự tin và khả năng thích ứng.", "Liên hệ bản thân với định hướng nghề nghiệp."] },
+            { id: 3, name: "Rèn luyện bản thân", keywords: ["kỉ luật", "tự hoàn thiện", "quản lí cảm xúc", "ứng xử", "tài chính"], summary: ["Tuân thủ kỉ luật, rèn luyện ý chí.", "Biết cách quản lí cảm xúc trong giao tiếp.", "Xây dựng kế hoạch tài chính cá nhân hợp lí."] },
+            { id: 4, name: "Chăm sóc gia đình", keywords: ["quan tâm", "chăm sóc", "mâu thuẫn", "lao động", "chi tiêu"], summary: ["Thể hiện sự quan tâm, chăm sóc người thân.", "Hóa giải mâu thuẫn gia đình một cách tích cực.", "Tham gia lao động và lập kế hoạch chi tiêu gia đình."] },
+            { id: 5, name: "Phát triển cộng đồng", keywords: ["văn minh", "trách nhiệm", "quan hệ", "truyền thông"], summary: ["Ứng xử văn minh nơi công cộng.", "Thể hiện trách nhiệm qua các hoạt động cộng đồng.", "Tham gia truyền thông văn hóa mạng xã hội."] },
+            { id: 6, name: "Bảo tồn cảnh quan thiên nhiên", keywords: ["cảnh quan", "danh lam thắng cảnh", "bảo tồn", "quảng bá", "tuyên truyền"], summary: ["Hiểu giá trị của cảnh quan thiên nhiên.", "Đánh giá thực trạng và đề xuất giải pháp bảo tồn.", "Quảng bá hình ảnh quê hương, đất nước."] },
+            { id: 7, name: "Bảo vệ môi trường", keywords: ["môi trường", "tài nguyên", "sản xuất", "khảo sát", "kiến nghị"], summary: ["Đánh giá tác động của sản xuất, kinh doanh đến môi trường.", "Khảo sát thực trạng môi trường địa phương.", "Đề xuất kiến nghị và tuyên truyền bảo vệ môi trường."] },
+            { id: 8, name: "Các nhóm nghề và yêu cầu thị trường", keywords: ["nhóm nghề", "thị trường", "nhà tuyển dụng", "an toàn", "xu hướng"], summary: ["Nhận biết các nhóm nghề cơ bản.", "Tìm hiểu yêu cầu của nhà tuyển dụng và thị trường.", "Hiểu ý nghĩa của an toàn và sức khỏe nghề nghiệp."] },
+            { id: 9, name: "Rèn luyện phẩm chất, năng lực nghề nghiệp", keywords: ["phẩm chất", "năng lực", "nhóm nghề", "giải pháp"], summary: ["Đánh giá sự phù hợp của bản thân với nhóm nghề.", "Xác định điểm mạnh cần phát huy, điểm yếu cần khắc phục.", "Xây dựng kế hoạch rèn luyện phẩm chất, năng lực."] },
+            { id: 10, name: "Kế hoạch học tập theo định hướng nghề", keywords: ["ngành nghề", "trường", "tham vấn", "kế hoạch"], summary: ["Tìm hiểu trường, ngành đào tạo và tuyển sinh.", "Tham vấn ý kiến gia đình, thầy cô, chuyên gia.", "Xây dựng và thực hiện kế hoạch học tập cá nhân."] }
+        ];
+
+        const QUESTIONS = [
+            // CHỦ ĐỀ 1
+            { id: "cd1-q1", topicId: 1, type: "multiple-choice", level: "Nhận biết", question: "Biểu hiện nào sau đây giúp phát triển mối quan hệ tốt đẹp với thầy cô?", options: ["Lễ phép, chủ động trao đổi khi gặp khó khăn", "Né tránh thầy cô", "Chỉ giao tiếp khi bị nhắc nhở", "Không tham gia hoạt động lớp"], answer: "Lễ phép, chủ động trao đổi khi gặp khó khăn", explanation: "Quan hệ tốt đẹp với thầy cô thể hiện qua sự lễ phép, tôn trọng và chủ động trao đổi." },
+            { id: "cd1-q2", topicId: 1, type: "multiple-choice", level: "Thông hiểu", question: "Khi có mâu thuẫn với bạn trên mạng xã hội, em nên làm gì?", options: ["Đăng bài chỉ trích bạn", "Bình tĩnh trao đổi, không lan truyền thông tin tiêu cực", "Kêu gọi người khác vào bình luận", "Chặn bạn ngay và không tìm hiểu nguyên nhân"], answer: "Bình tĩnh trao đổi, không lan truyền thông tin tiêu cực", explanation: "Cách ứng xử phù hợp là bình tĩnh, tôn trọng và tránh làm mâu thuẫn lan rộng." },
+            { id: "cd1-q3", topicId: 1, type: "multiple-choice", level: "Vận dụng", question: "Lớp em chuẩn bị tổ chức hoạt động làm sạch sân trường. Em nên làm gì?", options: ["Không tham gia vì không phải việc của mình", "Tham gia tích cực, phối hợp với các bạn theo phân công", "Chỉ đứng xem các bạn làm", "Chờ thầy cô nhắc mới làm"], answer: "Tham gia tích cực, phối hợp với các bạn theo phân công", explanation: "Hợp tác với bạn bè trong hoạt động chung góp phần xây dựng và phát triển nhà trường." },
+            { id: "cd1-q4", topicId: 1, type: "multiple-choice", level: "Thông hiểu", question: "Việc tham gia hoạt động theo chủ đề của Đoàn Thanh niên giúp học sinh:", options: ["Rèn luyện trách nhiệm và tinh thần tập thể", "Tránh tham gia các hoạt động chung", "Không cần quan tâm đến nhà trường", "Chỉ học kiến thức sách vở"], answer: "Rèn luyện trách nhiệm và tinh thần tập thể", explanation: "Hoạt động Đoàn giúp học sinh rèn ý thức trách nhiệm, hợp tác và cống hiến." },
+            { id: "cd1-q5", topicId: 1, type: "matching", level: "Thông hiểu", question: "Ghép nội dung ở cột A với biểu hiện phù hợp ở cột B.", pairs: [{ left: "Tôn trọng thầy cô", right: "Lễ phép, lắng nghe" }, { left: "Hợp tác với bạn", right: "Cùng thực hiện nhiệm vụ chung" }, { left: "Phát huy truyền thống", right: "Tham gia hoạt động của nhà trường" }], explanation: "Các hành vi tích cực góp phần xây dựng môi trường học tập tốt đẹp." },
+            { id: "cd1-q6", topicId: 1, type: "matching", level: "Nhận biết", question: "Ghép tình huống với cách ứng xử phù hợp:", pairs: [{ left: "Bạn hiểu lầm em", right: "Bình tĩnh giải thích" }, { left: "Thầy cô góp ý", right: "Lắng nghe và sửa đổi" }, { left: "Lớp có hoạt động chung", right: "Chủ động tham gia" }], explanation: "Cách ứng xử đúng giúp xây dựng quan hệ tốt đẹp." },
+            { id: "cd1-q7", topicId: 1, type: "matching", level: "Vận dụng", question: "Ghép hoạt động với ý nghĩa:", pairs: [{ left: "Trồng cây trong trường", right: "Làm đẹp cảnh quan" }, { left: "Giao lưu văn nghệ", right: "Gắn kết học sinh" }, { left: "Tuyên truyền truyền thống trường", right: "Bồi dưỡng niềm tự hào" }], explanation: "Mỗi hoạt động đều góp phần phát triển nhà trường." },
+            { id: "cd1-q8", topicId: 1, type: "fill-blank", level: "Nhận biết", question: "Học sinh cần biết làm chủ và kiểm soát các mối quan hệ với bạn bè ở trường và qua ________.", answer: "mạng xã hội", explanation: "Mạng xã hội là môi trường giao tiếp cần được sử dụng văn minh và an toàn." },
+            { id: "cd1-q9", topicId: 1, type: "fill-blank", level: "Thông hiểu", question: "Quan hệ tốt đẹp với thầy cô, bạn bè cần dựa trên sự tôn trọng, lắng nghe và ________.", answer: "hợp tác", explanation: "Hợp tác giúp các mối quan hệ trở nên tích cực và bền vững." },
+            { id: "cd1-q10", topicId: 1, type: "fill-blank", level: "Vận dụng", question: "Khi tham gia hoạt động xây dựng nhà trường, học sinh cần có tinh thần trách nhiệm và biết ________ với bạn bè.", answer: "phối hợp", explanation: "Phối hợp giúp hoạt động chung đạt hiệu quả cao hơn." },
+
+            // CHỦ ĐỀ 2
+            { id: "cd2-q1", topicId: 2, type: "multiple-choice", level: "Nhận biết", question: "Khám phá bản thân giúp học sinh nhận ra điều gì?", options: ["Đặc điểm riêng, điểm mạnh, điểm yếu của mình", "Điểm yếu của người khác", "Kết quả học tập của lớp", "Quy định của nhà trường"], answer: "Đặc điểm riêng, điểm mạnh, điểm yếu của mình", explanation: "Khám phá bản thân giúp mỗi người hiểu rõ chính mình." },
+            { id: "cd2-q2", topicId: 2, type: "multiple-choice", level: "Vận dụng", question: "Nếu em nhận thấy mình thiếu tự tin khi thuyết trình, cách rèn luyện phù hợp là gì?", options: ["Tránh mọi hoạt động thuyết trình", "Luyện nói trước gương, chuẩn bị nội dung và tham gia dần", "Nhờ bạn làm thay", "Không quan tâm đến điểm yếu đó"], answer: "Luyện nói trước gương, chuẩn bị nội dung và tham gia dần", explanation: "Rèn luyện từng bước giúp khắc phục điểm yếu và tăng sự tự tin." },
+            { id: "cd2-q3", topicId: 2, type: "multiple-choice", level: "Thông hiểu", question: "Vì sao cần phân tích điểm mạnh, điểm yếu của bản thân?", options: ["Để hiểu bản thân và có kế hoạch phát triển phù hợp", "Để so sánh với người khác", "Để tự ti hơn", "Để bỏ qua việc học tập"], answer: "Để hiểu bản thân và có kế hoạch phát triển phù hợp", explanation: "Hiểu điểm mạnh, điểm yếu giúp định hướng rèn luyện hiệu quả." },
+            { id: "cd2-q4", topicId: 2, type: "multiple-choice", level: "Vận dụng", question: "Khi môi trường học tập thay đổi, em nên:", options: ["Lo lắng và không làm gì", "Chủ động tìm hiểu, điều chỉnh cách học và nhờ hỗ trợ", "Bỏ cuộc", "Trách người khác"], answer: "Chủ động tìm hiểu, điều chỉnh cách học và nhờ hỗ trợ", explanation: "Thích ứng với thay đổi cần sự chủ động và linh hoạt." },
+            { id: "cd2-q5", topicId: 2, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với ý nghĩa:", pairs: [{ left: "Điểm mạnh", right: "Khả năng nổi bật của bản thân" }, { left: "Điểm yếu", right: "Hạn chế cần khắc phục" }, { left: "Sở trường", right: "Lĩnh vực bản thân yêu thích và có khả năng" }], explanation: "Các yếu tố này giúp học sinh nhận diện bản thân rõ hơn." },
+            { id: "cd2-q6", topicId: 2, type: "matching", level: "Nhận biết", question: "Ghép phẩm chất với biểu hiện:", pairs: [{ left: "Tự tin", right: "Dám trình bày ý kiến" }, { left: "Kiên trì", right: "Không bỏ cuộc khi gặp khó khăn" }, { left: "Linh hoạt", right: "Biết điều chỉnh khi hoàn cảnh thay đổi" }], explanation: "Mỗi phẩm chất thể hiện qua hành vi cụ thể." },
+            { id: "cd2-q7", topicId: 2, type: "matching", level: "Vận dụng", question: "Ghép tình huống với cách xử lí:", pairs: [{ left: "Run khi nói trước lớp", right: "Chuẩn bị kĩ và luyện tập" }, { left: "Chưa biết sở trường", right: "Thử tham gia nhiều hoạt động" }, { left: "Gặp thay đổi trong học tập", right: "Điều chỉnh phương pháp học" }], explanation: "Cách xử lí phù hợp giúp học sinh phát triển bản thân." },
+            { id: "cd2-q8", topicId: 2, type: "fill-blank", level: "Nhận biết", question: "Điều chỉnh bản thân giúp học sinh thích ứng với những ________ trong cuộc sống.", answer: "sự thay đổi", explanation: "Cuộc sống luôn thay đổi, học sinh cần biết thích ứng." },
+            { id: "cd2-q9", topicId: 2, type: "fill-blank", level: "Thông hiểu", question: "Muốn phát triển bản thân, học sinh cần phát huy điểm mạnh và khắc phục ________.", answer: "điểm yếu", explanation: "Phát triển bản thân cần cả phát huy ưu điểm và sửa đổi hạn chế." },
+            { id: "cd2-q10", topicId: 2, type: "fill-blank", level: "Vận dụng", question: "Kế hoạch phát triển sở trường nên gắn với định hướng ________ trong tương lai.", answer: "nghề nghiệp", explanation: "Sở trường có thể là căn cứ quan trọng khi lựa chọn nghề nghiệp." },
+
+            // CHỦ ĐỀ 3
+            { id: "cd3-q1", topicId: 3, type: "multiple-choice", level: "Nhận biết", question: "Tuân thủ kỉ luật là biểu hiện của phẩm chất nào?", options: ["Trách nhiệm", "Thờ ơ", "Tự ti", "Ích kỉ"], answer: "Trách nhiệm", explanation: "Người có trách nhiệm sẽ biết tuân thủ quy định chung." },
+            { id: "cd3-q2", topicId: 3, type: "multiple-choice", level: "Thông hiểu", question: "Quản lí cảm xúc tốt giúp học sinh điều gì?", options: ["Phản ứng nóng vội hơn", "Ứng xử phù hợp trong giao tiếp", "Tránh mọi mối quan hệ", "Không cần lắng nghe người khác"], answer: "Ứng xử phù hợp trong giao tiếp", explanation: "Quản lí cảm xúc giúp giao tiếp bình tĩnh và hiệu quả hơn." },
+            { id: "cd3-q3", topicId: 3, type: "multiple-choice", level: "Vận dụng", question: "Khi tức giận vì bị bạn hiểu lầm, em nên:", options: ["Quát mắng bạn", "Bình tĩnh, tìm thời điểm phù hợp để trao đổi", "Đăng bài nói xấu bạn", "Nghỉ chơi ngay"], answer: "Bình tĩnh, tìm thời điểm phù hợp để trao đổi", explanation: "Bình tĩnh trao đổi giúp giải quyết mâu thuẫn tích cực." },
+            { id: "cd3-q4", topicId: 3, type: "multiple-choice", level: "Thông hiểu", question: "Kế hoạch tài chính cá nhân hợp lí giúp học sinh:", options: ["Chi tiêu tùy ý", "Biết cân đối chi tiêu và tiết kiệm", "Không cần ghi chép", "Chỉ mua những gì mình thích"], answer: "Biết cân đối chi tiêu và tiết kiệm", explanation: "Quản lí tài chính giúp sử dụng tiền hợp lí." },
+            { id: "cd3-q5", topicId: 3, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với biểu hiện:", pairs: [{ left: "Tuân thủ quy định", right: "Đi học đúng giờ, mặc đúng đồng phục" }, { left: "Quản lí cảm xúc", right: "Bình tĩnh khi xảy ra mâu thuẫn" }, { left: "Tự hoàn thiện", right: "Khắc phục điểm yếu của bản thân" }], explanation: "Mỗi biểu hiện đều thể hiện sự rèn luyện bản thân." },
+            { id: "cd3-q6", topicId: 3, type: "matching", level: "Nhận biết", question: "Ghép khái niệm với ý nghĩa:", pairs: [{ left: "Kỉ luật", right: "Tuân thủ quy định chung" }, { left: "Tiết kiệm", right: "Không chi tiêu lãng phí" }, { left: "Kiên trì", right: "Cố gắng đến cùng" }], explanation: "Đây là những phẩm chất cần thiết trong rèn luyện bản thân." },
+            { id: "cd3-q7", topicId: 3, type: "matching", level: "Vận dụng", question: "Ghép tình huống với cách xử lí:", pairs: [{ left: "Muốn mua đồ đắt tiền", right: "Cân nhắc nhu cầu và khả năng tài chính" }, { left: "Bị bạn góp ý", right: "Lắng nghe và điều chỉnh" }, { left: "Căng thẳng khi học", right: "Nghỉ ngơi hợp lí, chia sẻ với người tin cậy" }], explanation: "Ứng xử phù hợp giúp học sinh tự hoàn thiện." },
+            { id: "cd3-q8", topicId: 3, type: "fill-blank", level: "Nhận biết", question: "Kế hoạch tài chính cá nhân hợp lí cần cân đối giữa thu nhập, chi tiêu và ________.", answer: "tiết kiệm", explanation: "Tiết kiệm giúp quản lí tài chính hiệu quả hơn." },
+            { id: "cd3-q9", topicId: 3, type: "fill-blank", level: "Thông hiểu", question: "Quản lí cảm xúc giúp học sinh ứng xử phù hợp trong các tình huống ________ khác nhau.", answer: "giao tiếp", explanation: "Cảm xúc ảnh hưởng trực tiếp đến cách giao tiếp." },
+            { id: "cd3-q10", topicId: 3, type: "fill-blank", level: "Vận dụng", question: "Để tự hoàn thiện bản thân, em cần xác định mục tiêu và xây dựng ________ rèn luyện.", answer: "kế hoạch", explanation: "Kế hoạch giúp việc rèn luyện rõ ràng và có định hướng." },
+
+            // CHỦ ĐỀ 4
+            { id: "cd4-q1", topicId: 4, type: "multiple-choice", level: "Nhận biết", question: "Việc nào thể hiện sự quan tâm, chăm sóc người thân?", options: ["Hỏi han sức khỏe ông bà, cha mẹ", "Chỉ quan tâm đến bản thân", "Không làm việc nhà", "Tránh nói chuyện với người thân"], answer: "Hỏi han sức khỏe ông bà, cha mẹ", explanation: "Hỏi han, chăm sóc là biểu hiện của tình yêu thương gia đình." },
+            { id: "cd4-q2", topicId: 4, type: "multiple-choice", level: "Vận dụng", question: "Khi trong gia đình có mâu thuẫn, em nên làm gì?", options: ["Im lặng hoàn toàn", "Lắng nghe, bình tĩnh trao đổi và tìm cách hòa giải", "Làm cho mâu thuẫn căng thẳng hơn", "Đổ lỗi cho người khác"], answer: "Lắng nghe, bình tĩnh trao đổi và tìm cách hòa giải", explanation: "Lắng nghe và trao đổi giúp hóa giải mâu thuẫn gia đình." },
+            { id: "cd4-q3", topicId: 4, type: "multiple-choice", level: "Thông hiểu", question: "Vì sao học sinh cần tham gia lao động gia đình?", options: ["Để thể hiện trách nhiệm và chia sẻ công việc với người thân", "Để được khen thưởng", "Để tránh học bài", "Vì đó là việc của riêng học sinh"], answer: "Để thể hiện trách nhiệm và chia sẻ công việc với người thân", explanation: "Lao động gia đình thể hiện trách nhiệm và sự quan tâm." },
+            { id: "cd4-q4", topicId: 4, type: "multiple-choice", level: "Vận dụng", question: "Gia đình em muốn tiết kiệm chi tiêu, em nên:", options: ["Lập danh sách khoản chi cần thiết và hạn chế chi tiêu không cần thiết", "Mua mọi thứ mình thích", "Không quan tâm đến chi tiêu", "Để người khác tự lo"], answer: "Lập danh sách khoản chi cần thiết và hạn chế chi tiêu không cần thiết", explanation: "Lập kế hoạch chi tiêu giúp gia đình sử dụng tiền hợp lí." },
+            { id: "cd4-q5", topicId: 4, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với biểu hiện:", pairs: [{ left: "Chăm sóc thể chất", right: "Hỏi thăm sức khỏe, chuẩn bị bữa ăn" }, { left: "Chăm sóc tinh thần", right: "Lắng nghe, chia sẻ" }, { left: "Lao động gia đình", right: "Dọn dẹp, nấu ăn, sắp xếp nhà cửa" }], explanation: "Chăm sóc gia đình gồm cả vật chất và tinh thần." },
+            { id: "cd4-q6", topicId: 4, type: "matching", level: "Nhận biết", question: "Ghép việc làm với ý nghĩa:", pairs: [{ left: "Lắng nghe cha mẹ", right: "Thể hiện sự quan tâm" }, { left: "Làm việc nhà", right: "Chia sẻ trách nhiệm" }, { left: "Lập kế hoạch chi tiêu", right: "Quản lí tài chính gia đình" }], explanation: "Mỗi việc làm nhỏ đều góp phần xây dựng gia đình hạnh phúc." },
+            { id: "cd4-q7", topicId: 4, type: "matching", level: "Vận dụng", question: "Ghép tình huống với cách xử lí:", pairs: [{ left: "Em và bố mẹ bất đồng ý kiến", right: "Bình tĩnh trao đổi" }, { left: "Người thân mệt mỏi", right: "Hỏi han, giúp đỡ" }, { left: "Chi tiêu vượt kế hoạch", right: "Rà soát và điều chỉnh khoản chi" }], explanation: "Ứng xử phù hợp giúp chăm sóc gia đình tốt hơn." },
+            { id: "cd4-q8", topicId: 4, type: "fill-blank", level: "Nhận biết", question: "Lập kế hoạch chi tiêu giúp gia đình sử dụng tiền bạc một cách ________.", answer: "hợp lí", explanation: "Kế hoạch chi tiêu giúp tránh lãng phí." },
+            { id: "cd4-q9", topicId: 4, type: "fill-blank", level: "Thông hiểu", question: "Hóa giải mâu thuẫn trong gia đình cần sự lắng nghe, chia sẻ và ________.", answer: "tôn trọng", explanation: "Tôn trọng giúp các thành viên hiểu nhau hơn." },
+            { id: "cd4-q10", topicId: 4, type: "fill-blank", level: "Vận dụng", question: "Khi tham gia lao động gia đình, học sinh cần có thái độ tự giác và ________.", answer: "trách nhiệm", explanation: "Trách nhiệm giúp học sinh chủ động chia sẻ công việc gia đình." },
+
+            // CHỦ ĐỀ 5
+            { id: "cd5-q1", topicId: 5, type: "multiple-choice", level: "Nhận biết", question: "Hành vi nào thể hiện văn minh nơi công cộng?", options: ["Xếp hàng, giữ vệ sinh chung", "Chen lấn", "Vứt rác bừa bãi", "Gây ồn ào nơi công cộng"], answer: "Xếp hàng, giữ vệ sinh chung", explanation: "Văn minh nơi công cộng thể hiện qua ý thức tôn trọng quy định chung." },
+            { id: "cd5-q2", topicId: 5, type: "multiple-choice", level: "Thông hiểu", question: "Phát triển cộng đồng cần sự tham gia của ai?", options: ["Một cá nhân duy nhất", "Mọi người trong cộng đồng", "Chỉ cán bộ địa phương", "Chỉ học sinh"], answer: "Mọi người trong cộng đồng", explanation: "Cộng đồng phát triển khi mọi người cùng tham gia." },
+            { id: "cd5-q3", topicId: 5, type: "multiple-choice", level: "Vận dụng", question: "Khu dân cư tổ chức ngày hội đoàn kết, em nên:", options: ["Không quan tâm", "Tham gia phù hợp và vận động người thân cùng tham gia", "Chỉ đến xem rồi về", "Gây mất trật tự"], answer: "Tham gia phù hợp và vận động người thân cùng tham gia", explanation: "Tham gia hoạt động cộng đồng thể hiện trách nhiệm công dân." },
+            { id: "cd5-q4", topicId: 5, type: "multiple-choice", level: "Thông hiểu", question: "Truyền thông về văn hóa mạng xã hội giúp:", options: ["Nâng cao ý thức ứng xử văn minh trên mạng", "Khuyến khích tranh cãi", "Lan truyền tin chưa kiểm chứng", "Làm giảm trách nhiệm cá nhân"], answer: "Nâng cao ý thức ứng xử văn minh trên mạng", explanation: "Truyền thông đúng giúp mọi người sử dụng mạng xã hội tích cực." },
+            { id: "cd5-q5", topicId: 5, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với biểu hiện:", pairs: [{ left: "Văn minh công cộng", right: "Không xả rác, không chen lấn" }, { left: "Trách nhiệm cộng đồng", right: "Tham gia hoạt động chung" }, { left: "Truyền thông cộng đồng", right: "Tuyên truyền, vận động mọi người" }], explanation: "Đây là những biểu hiện của phát triển cộng đồng." },
+            { id: "cd5-q6", topicId: 5, type: "matching", level: "Nhận biết", question: "Ghép hoạt động với ý nghĩa:", pairs: [{ left: "Dọn vệ sinh khu phố", right: "Làm đẹp môi trường sống" }, { left: "Giúp đỡ người khó khăn", right: "Thể hiện tình yêu thương" }, { left: "Tuyên truyền văn hóa mạng", right: "Xây dựng ứng xử văn minh" }], explanation: "Hoạt động cộng đồng góp phần tạo môi trường sống tốt đẹp." },
+            { id: "cd5-q7", topicId: 5, type: "matching", level: "Vận dụng", question: "Ghép tình huống với cách xử lí:", pairs: [{ left: "Thấy người xả rác", right: "Nhắc nhở lịch sự" }, { left: "Bạn đăng tin chưa kiểm chứng", right: "Khuyên bạn kiểm tra nguồn tin" }, { left: "Khu phố cần tình nguyện viên", right: "Đăng kí tham gia nếu phù hợp" }], explanation: "Học sinh cần biết hành động có trách nhiệm với cộng đồng." },
+            { id: "cd5-q8", topicId: 5, type: "fill-blank", level: "Nhận biết", question: "Truyền thông trong cộng đồng về văn hóa mạng xã hội giúp mọi người ứng xử ________ trên không gian mạng.", answer: "văn minh", explanation: "Văn minh trên mạng giúp hạn chế mâu thuẫn và thông tin xấu." },
+            { id: "cd5-q9", topicId: 5, type: "fill-blank", level: "Thông hiểu", question: "Phát triển cộng đồng cần sự đoàn kết và ________ của mọi người.", answer: "hợp tác", explanation: "Hợp tác giúp các hoạt động cộng đồng đạt hiệu quả." },
+            { id: "cd5-q10", topicId: 5, type: "fill-blank", level: "Vận dụng", question: "Khi tham gia hoạt động cộng đồng, học sinh cần có tinh thần tự nguyện và ________.", answer: "trách nhiệm", explanation: "Trách nhiệm giúp học sinh đóng góp tích cực cho cộng đồng." },
+
+            // CHỦ ĐỀ 6
+            { id: "cd6-q1", topicId: 6, type: "multiple-choice", level: "Nhận biết", question: "Cảnh quan thiên nhiên có ý nghĩa gì đối với con người?", options: ["Góp phần tạo cảm xúc tích cực, làm đẹp môi trường sống", "Không có giá trị gì", "Chỉ dùng để khai thác", "Chỉ phục vụ du lịch"], answer: "Góp phần tạo cảm xúc tích cực, làm đẹp môi trường sống", explanation: "Cảnh quan thiên nhiên có giá trị thẩm mĩ, tinh thần và môi trường." },
+            { id: "cd6-q2", topicId: 6, type: "multiple-choice", level: "Vận dụng", question: "Khi thấy du khách xả rác ở khu danh lam thắng cảnh, em nên làm gì?", options: ["Làm ngơ", "Nhắc nhở nhẹ nhàng và báo với người quản lí nếu cần", "Chụp ảnh đăng lên mạng để chỉ trích", "Cùng xả rác theo"], answer: "Nhắc nhở nhẹ nhàng và báo với người quản lí nếu cần", explanation: "Nhắc nhở văn minh góp phần bảo vệ cảnh quan." },
+            { id: "cd6-q3", topicId: 6, type: "multiple-choice", level: "Thông hiểu", question: "Vì sao cần đánh giá thực trạng bảo tồn danh lam thắng cảnh?", options: ["Để biết vấn đề tồn tại và đề xuất biện pháp bảo tồn", "Để khai thác tùy ý", "Để bỏ qua hành vi gây hại", "Để chỉ phục vụ chụp ảnh"], answer: "Để biết vấn đề tồn tại và đề xuất biện pháp bảo tồn", explanation: "Đánh giá thực trạng là cơ sở xây dựng kế hoạch bảo tồn." },
+            { id: "cd6-q4", topicId: 6, type: "multiple-choice", level: "Vận dụng", question: "Một nhóm học sinh muốn quảng bá cảnh quan địa phương, việc làm phù hợp là:", options: ["Tạo poster, video tuyên truyền bảo vệ cảnh quan", "Vẽ bậy lên di tích", "Chặt cây để có góc chụp đẹp", "Xả rác sau khi tham quan"], answer: "Tạo poster, video tuyên truyền bảo vệ cảnh quan", explanation: "Quảng bá cần gắn với ý thức bảo vệ cảnh quan." },
+            { id: "cd6-q5", topicId: 6, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với ý nghĩa:", pairs: [{ left: "Bảo tồn cảnh quan", right: "Giữ gìn vẻ đẹp tự nhiên" }, { left: "Quảng bá hình ảnh", right: "Tuyên truyền giá trị cảnh quan" }, { left: "Đánh giá thực trạng", right: "Khảo sát, thu thập thông tin" }], explanation: "Các hoạt động này hỗ trợ việc bảo tồn cảnh quan thiên nhiên." },
+            { id: "cd6-q6", topicId: 6, type: "matching", level: "Nhận biết", question: "Ghép hành vi với đánh giá:", pairs: [{ left: "Không xả rác", right: "Tích cực" }, { left: "Bẻ cành cây", right: "Tiêu cực" }, { left: "Nhắc nhở người vi phạm", right: "Có trách nhiệm" }], explanation: "Hành vi đúng giúp cảnh quan được gìn giữ lâu dài." },
+            { id: "cd6-q7", topicId: 6, type: "matching", level: "Vận dụng", question: "Ghép tình huống với cách xử lí:", pairs: [{ left: "Thấy rác ở khu du lịch", right: "Nhặt bỏ vào thùng rác nếu có thể" }, { left: "Bạn khắc tên lên đá", right: "Khuyên bạn dừng lại" }, { left: "Muốn quảng bá cảnh đẹp", right: "Chia sẻ hình ảnh kèm thông điệp bảo vệ" }], explanation: "Bảo tồn cảnh quan cần hành động cụ thể." },
+            { id: "cd6-q8", topicId: 6, type: "fill-blank", level: "Nhận biết", question: "Bảo tồn cảnh quan thiên nhiên cần sự chủ động, tích cực của mỗi ________.", answer: "người", explanation: "Mỗi cá nhân đều có trách nhiệm bảo vệ cảnh quan." },
+            { id: "cd6-q9", topicId: 6, type: "fill-blank", level: "Thông hiểu", question: "Danh lam thắng cảnh cần được bảo vệ để giữ gìn giá trị tự nhiên, văn hóa và ________.", answer: "thẩm mĩ", explanation: "Cảnh quan đẹp có giá trị thẩm mĩ đối với cộng đồng." },
+            { id: "cd6-q10", topicId: 6, type: "fill-blank", level: "Vận dụng", question: "Khi tuyên truyền bảo vệ cảnh quan, học sinh cần đưa ra thông điệp ngắn gọn, dễ hiểu và có tính ________.", answer: "thuyết phục", explanation: "Thông điệp thuyết phục giúp mọi người dễ hưởng ứng." },
+
+            // CHỦ ĐỀ 7
+            { id: "cd7-q1", topicId: 7, type: "multiple-choice", level: "Nhận biết", question: "Hoạt động sản xuất, kinh doanh có thể tác động đến yếu tố nào của môi trường?", options: ["Đất, nước, không khí", "Chỉ sách vở", "Chỉ thời khóa biểu", "Chỉ kết quả học tập"], answer: "Đất, nước, không khí", explanation: "Sản xuất, kinh doanh có thể ảnh hưởng đến nhiều thành phần môi trường." },
+            { id: "cd7-q2", topicId: 7, type: "multiple-choice", level: "Thông hiểu", question: "Vì sao cần khảo sát thực trạng môi trường địa phương?", options: ["Để có căn cứ đề xuất biện pháp bảo vệ môi trường", "Để tăng lượng rác thải", "Để bỏ qua ô nhiễm", "Để không cần hành động"], answer: "Để có căn cứ đề xuất biện pháp bảo vệ môi trường", explanation: "Khảo sát giúp nhận diện vấn đề và đề xuất giải pháp phù hợp." },
+            { id: "cd7-q3", topicId: 7, type: "multiple-choice", level: "Vận dụng", question: "Nếu phát hiện khu vực gần trường có nhiều rác thải, em nên:", options: ["Chụp ảnh chế giễu", "Báo với người có trách nhiệm và tham gia tuyên truyền giữ vệ sinh", "Làm ngơ", "Đổ thêm rác"], answer: "Báo với người có trách nhiệm và tham gia tuyên truyền giữ vệ sinh", explanation: "Bảo vệ môi trường cần hành động tích cực và có trách nhiệm." },
+            { id: "cd7-q4", topicId: 7, type: "multiple-choice", level: "Thông hiểu", question: "Một kiến nghị bảo vệ môi trường cần dựa trên:", options: ["Kết quả khảo sát và phân tích thực tế", "Cảm tính cá nhân", "Tin đồn", "Ý thích nhất thời"], answer: "Kết quả khảo sát và phân tích thực tế", explanation: "Kiến nghị cần có cơ sở từ thực trạng." },
+            { id: "cd7-q5", topicId: 7, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với biểu hiện:", pairs: [{ left: "Ô nhiễm nước", right: "Nước thải chưa xử lí" }, { left: "Ô nhiễm không khí", right: "Khói bụi, khí thải" }, { left: "Bảo vệ môi trường", right: "Giảm rác, trồng cây, tuyên truyền" }], explanation: "Mỗi vấn đề môi trường cần biện pháp phù hợp." },
+            { id: "cd7-q6", topicId: 7, type: "matching", level: "Nhận biết", question: "Ghép hành động với ý nghĩa:", pairs: [{ left: "Phân loại rác", right: "Giảm ô nhiễm" }, { left: "Tiết kiệm nước", right: "Bảo vệ tài nguyên" }, { left: "Trồng cây", right: "Cải thiện môi trường sống" }], explanation: "Những hành động nhỏ góp phần bảo vệ môi trường." },
+            { id: "cd7-q7", topicId: 7, type: "matching", level: "Vận dụng", question: "Ghép tình huống với giải pháp:", pairs: [{ left: "Rác thải nhựa nhiều", right: "Hạn chế đồ nhựa dùng một lần" }, { left: "Khói bụi quanh trường", right: "Tuyên truyền đi lại xanh, trồng cây" }, { left: "Nước thải gây mùi", right: "Kiến nghị xử lí nước thải" }], explanation: "Giải pháp cần phù hợp với từng vấn đề môi trường." },
+            { id: "cd7-q8", topicId: 7, type: "fill-blank", level: "Nhận biết", question: "Bảo vệ môi trường cần gắn với việc bảo vệ ________ thiên nhiên.", answer: "tài nguyên", explanation: "Tài nguyên thiên nhiên là một phần quan trọng của môi trường." },
+            { id: "cd7-q9", topicId: 7, type: "fill-blank", level: "Thông hiểu", question: "Tuyên truyền bảo vệ môi trường giúp nâng cao ________ của cộng đồng.", answer: "nhận thức", explanation: "Nhận thức đúng giúp mọi người thay đổi hành vi." },
+            { id: "cd7-q10", topicId: 7, type: "fill-blank", level: "Vận dụng", question: "Khi đề xuất kiến nghị bảo vệ môi trường, học sinh cần dựa vào kết quả ________ thực tế.", answer: "khảo sát", explanation: "Khảo sát cung cấp thông tin đáng tin cậy cho kiến nghị." },
+
+            // CHỦ ĐỀ 8
+            { id: "cd8-q1", topicId: 8, type: "multiple-choice", level: "Nhận biết", question: "Một trong các nhóm nghề cơ bản là:", options: ["Nhóm nghề kĩ thuật", "Nhóm đi chơi", "Nhóm giải trí tự do", "Nhóm không cần năng lực"], answer: "Nhóm nghề kĩ thuật", explanation: "Nhóm nghề kĩ thuật là một nhóm nghề phổ biến trong xã hội." },
+            { id: "cd8-q2", topicId: 8, type: "multiple-choice", level: "Thông hiểu", question: "Vì sao cần tìm hiểu yêu cầu của nhà tuyển dụng?", options: ["Để biết mình cần rèn luyện phẩm chất, năng lực nào", "Để chọn nghề theo cảm tính", "Để bỏ qua năng lực bản thân", "Để không cần học tập"], answer: "Để biết mình cần rèn luyện phẩm chất, năng lực nào", explanation: "Yêu cầu tuyển dụng là căn cứ để học sinh định hướng rèn luyện." },
+            { id: "cd8-q3", topicId: 8, type: "multiple-choice", level: "Vận dụng", question: "Nếu muốn làm nghề kĩ thuật, em cần chú ý rèn luyện:", options: ["Tư duy logic, kiến thức chuyên môn và thao tác chính xác", "Thói quen làm việc tùy hứng", "Khả năng bỏ qua quy trình", "Chỉ cần thích là đủ"], answer: "Tư duy logic, kiến thức chuyên môn và thao tác chính xác", explanation: "Nghề kĩ thuật đòi hỏi kiến thức, kĩ năng và sự chính xác." },
+            { id: "cd8-q4", topicId: 8, type: "multiple-choice", level: "Thông hiểu", question: "An toàn và sức khỏe nghề nghiệp có ý nghĩa:", options: ["Bảo vệ người lao động và nâng cao hiệu quả làm việc", "Làm chậm quá trình lao động", "Không cần thiết", "Chỉ áp dụng cho một số người"], answer: "Bảo vệ người lao động và nâng cao hiệu quả làm việc", explanation: "An toàn nghề nghiệp giúp bảo vệ sức khỏe, tính mạng và hiệu quả lao động." },
+            { id: "cd8-q5", topicId: 8, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với đặc điểm:", pairs: [{ left: "Nhóm nghề kĩ thuật", right: "Cần tư duy logic, thao tác chính xác" }, { left: "Nhóm nghề xã hội", right: "Cần giao tiếp, hợp tác" }, { left: "Nhà tuyển dụng", right: "Đưa ra yêu cầu về phẩm chất, năng lực" }], explanation: "Mỗi nhóm nghề có đặc trưng riêng." },
+            { id: "cd8-q6", topicId: 8, type: "matching", level: "Nhận biết", question: "Ghép khái niệm với ý nghĩa:", pairs: [{ left: "Thị trường lao động", right: "Nơi diễn ra quan hệ cung cầu lao động" }, { left: "Xu hướng nghề nghiệp", right: "Sự thay đổi, phát triển của nghề trong xã hội" }, { left: "An toàn nghề nghiệp", right: "Điều kiện bảo vệ người lao động" }], explanation: "Đây là các khái niệm cơ bản về nghề nghiệp." },
+            { id: "cd8-q7", topicId: 8, type: "matching", level: "Vận dụng", question: "Ghép tình huống với việc cần làm:", pairs: [{ left: "Muốn chọn nghề phù hợp", right: "Tìm hiểu nhóm nghề và yêu cầu" }, { left: "Đọc thông báo tuyển dụng", right: "Xác định phẩm chất, năng lực cần có" }, { left: "Nghề thay đổi do công nghệ", right: "Cập nhật kiến thức mới" }], explanation: "Học sinh cần chủ động tìm hiểu thị trường lao động." },
+            { id: "cd8-q8", topicId: 8, type: "fill-blank", level: "Nhận biết", question: "Thị trường lao động luôn thay đổi, vì vậy học sinh cần tìm hiểu xu hướng phát triển ________.", answer: "nghề nghiệp", explanation: "Hiểu xu hướng nghề nghiệp giúp định hướng tương lai tốt hơn." },
+            { id: "cd8-q9", topicId: 8, type: "fill-blank", level: "Thông hiểu", question: "Nhà tuyển dụng thường yêu cầu người lao động có phẩm chất, năng lực và ________ phù hợp.", answer: "kĩ năng", explanation: "Kĩ năng là yếu tố quan trọng trong đáp ứng yêu cầu công việc." },
+            { id: "cd8-q10", topicId: 8, type: "fill-blank", level: "Vận dụng", question: "Khi lựa chọn nghề, học sinh cần đối chiếu yêu cầu nghề với năng lực của ________.", answer: "bản thân", explanation: "Sự phù hợp giữa nghề và bản thân giúp lựa chọn hiệu quả hơn." },
+
+            // CHỦ ĐỀ 9
+            { id: "cd9-q1", topicId: 9, type: "multiple-choice", level: "Nhận biết", question: "Để chọn nghề phù hợp, học sinh cần đánh giá điều gì?", options: ["Điểm mạnh, điểm yếu, phẩm chất và năng lực của bản thân", "Sở thích của người khác", "Xu hướng nhất thời", "Màu sắc yêu thích"], answer: "Điểm mạnh, điểm yếu, phẩm chất và năng lực của bản thân", explanation: "Hiểu bản thân là cơ sở quan trọng để chọn nghề." },
+            { id: "cd9-q2", topicId: 9, type: "multiple-choice", level: "Vận dụng", question: "Nếu muốn theo nhóm nghề giáo viên nhưng còn hạn chế về giao tiếp, em nên làm gì?", options: ["Từ bỏ ngay", "Rèn luyện thuyết trình, lắng nghe, trao đổi với người khác", "Không cần thay đổi", "Chỉ học các môn tự nhiên"], answer: "Rèn luyện thuyết trình, lắng nghe, trao đổi với người khác", explanation: "Cần rèn luyện năng lực còn hạn chế để phù hợp hơn với nghề lựa chọn." },
+            { id: "cd9-q3", topicId: 9, type: "multiple-choice", level: "Thông hiểu", question: "Vì sao cần xác định mức độ phù hợp giữa bản thân và nhóm nghề?", options: ["Để có kế hoạch học tập, rèn luyện phù hợp", "Để chọn nghề theo bạn bè", "Để tránh tìm hiểu nghề", "Để không cần thay đổi bản thân"], answer: "Để có kế hoạch học tập, rèn luyện phù hợp", explanation: "Biết mức độ phù hợp giúp định hướng rèn luyện hiệu quả." },
+            { id: "cd9-q4", topicId: 9, type: "multiple-choice", level: "Vận dụng", question: "Nếu gặp khó khăn khi thực hiện kế hoạch rèn luyện nghề nghiệp, em nên:", options: ["Dừng lại hoàn toàn", "Tìm nguyên nhân, điều chỉnh kế hoạch và nhờ hỗ trợ khi cần", "Đổ lỗi cho hoàn cảnh", "Bỏ qua mục tiêu"], answer: "Tìm nguyên nhân, điều chỉnh kế hoạch và nhờ hỗ trợ khi cần", explanation: "Điều chỉnh kế hoạch giúp vượt qua khó khăn." },
+            { id: "cd9-q5", topicId: 9, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với ý nghĩa:", pairs: [{ left: "Điểm mạnh", right: "Cần phát huy" }, { left: "Điểm yếu", right: "Cần khắc phục" }, { left: "Nghề lựa chọn", right: "Cần phù hợp với phẩm chất, năng lực" }], explanation: "Rèn luyện nghề nghiệp cần dựa trên hiểu biết về bản thân." },
+            { id: "cd9-q6", topicId: 9, type: "matching", level: "Nhận biết", question: "Ghép phẩm chất với biểu hiện:", pairs: [{ left: "Trách nhiệm", right: "Hoàn thành nhiệm vụ được giao" }, { left: "Chăm chỉ", right: "Cố gắng học tập, rèn luyện" }, { left: "Hợp tác", right: "Biết làm việc cùng người khác" }], explanation: "Đây là các phẩm chất cần thiết cho nhiều nhóm nghề." },
+            { id: "cd9-q7", topicId: 9, type: "matching", level: "Vận dụng", question: "Ghép tình huống với giải pháp:", pairs: [{ left: "Thiếu kĩ năng giao tiếp", right: "Tham gia hoạt động thuyết trình, làm việc nhóm" }, { left: "Chưa hiểu nghề lựa chọn", right: "Tìm hiểu tài liệu, hỏi người có kinh nghiệm" }, { left: "Khó duy trì kế hoạch", right: "Chia nhỏ mục tiêu, theo dõi tiến độ" }], explanation: "Giải pháp cần phù hợp với khó khăn cụ thể." },
+            { id: "cd9-q8", topicId: 9, type: "fill-blank", level: "Nhận biết", question: "Kế hoạch rèn luyện theo định hướng nghề nghiệp cần phù hợp với phẩm chất và ________ của bản thân.", answer: "năng lực", explanation: "Phẩm chất và năng lực quyết định sự phù hợp với nghề." },
+            { id: "cd9-q9", topicId: 9, type: "fill-blank", level: "Thông hiểu", question: "Muốn phù hợp hơn với nhóm nghề lựa chọn, học sinh cần phát huy điểm mạnh và khắc phục ________.", answer: "hạn chế", explanation: "Khắc phục hạn chế giúp học sinh tiến bộ." },
+            { id: "cd9-q10", topicId: 9, type: "fill-blank", level: "Vận dụng", question: "Khi xây dựng kế hoạch rèn luyện, học sinh cần xác định mục tiêu, biện pháp và thời gian ________.", answer: "thực hiện", explanation: "Thời gian thực hiện giúp kế hoạch cụ thể và khả thi." },
+
+            // CHỦ ĐỀ 10
+            { id: "cd10-q1", topicId: 10, type: "multiple-choice", level: "Nhận biết", question: "Khi xây dựng kế hoạch học tập theo định hướng nghề nghiệp, học sinh cần tìm hiểu thông tin về:", options: ["Trường đào tạo, ngành học, yêu cầu tuyển sinh", "Món ăn yêu thích", "Lịch nghỉ hè của bạn bè", "Sở thích của người nổi tiếng"], answer: "Trường đào tạo, ngành học, yêu cầu tuyển sinh", explanation: "Thông tin về trường, ngành và tuyển sinh là căn cứ quan trọng để lập kế hoạch." },
+            { id: "cd10-q2", topicId: 10, type: "multiple-choice", level: "Thông hiểu", question: "Vì sao cần tham vấn ý kiến thầy cô, gia đình, bạn bè khi chọn ngành nghề?", options: ["Để có thêm thông tin và góc nhìn phù hợp", "Để người khác quyết định thay hoàn toàn", "Để không cần tự tìm hiểu", "Để chọn nghề nhanh cho xong"], answer: "Để có thêm thông tin và góc nhìn phù hợp", explanation: "Tham vấn giúp học sinh có cái nhìn đầy đủ hơn khi lựa chọn." },
+            { id: "cd10-q3", topicId: 10, type: "multiple-choice", level: "Vận dụng", question: "Nếu em muốn theo ngành y nhưng học lực môn Sinh còn yếu, em nên:", options: ["Bỏ qua điểm yếu đó", "Lập kế hoạch học tập, tăng thời gian ôn Sinh và nhờ thầy cô hỗ trợ", "Chọn ngành theo bạn", "Không cần tìm hiểu thêm"], answer: "Lập kế hoạch học tập, tăng thời gian ôn Sinh và nhờ thầy cô hỗ trợ", explanation: "Kế hoạch học tập cần gắn với yêu cầu ngành nghề." },
+            { id: "cd10-q4", topicId: 10, type: "multiple-choice", level: "Thông hiểu", question: "Kế hoạch học tập hiệu quả cần có:", options: ["Mục tiêu, biện pháp, thời gian và cách kiểm tra kết quả", "Chỉ có mong muốn", "Chỉ có tên ngành nghề", "Chỉ có lời khuyên của bạn bè"], answer: "Mục tiêu, biện pháp, thời gian và cách kiểm tra kết quả", explanation: "Kế hoạch cần cụ thể để dễ thực hiện và điều chỉnh." },
+            { id: "cd10-q5", topicId: 10, type: "matching", level: "Thông hiểu", question: "Ghép nội dung với ý nghĩa:", pairs: [{ left: "Tìm hiểu trường đào tạo", right: "Biết ngành, điểm chuẩn, phương thức tuyển sinh" }, { left: "Tham vấn", right: "Hỏi ý kiến thầy cô, gia đình" }, { left: "Kế hoạch học tập", right: "Xác định mục tiêu và cách thực hiện" }], explanation: "Đây là các bước cần thiết khi định hướng ngành nghề." },
+            { id: "cd10-q6", topicId: 10, type: "matching", level: "Nhận biết", question: "Ghép khái niệm với nội dung:", pairs: [{ left: "Ngành học", right: "Lĩnh vực đào tạo chuyên môn" }, { left: "Nghề nghiệp", right: "Công việc gắn với năng lực và nhu cầu xã hội" }, { left: "Mục tiêu học tập", right: "Kết quả học sinh cần đạt" }], explanation: "Các khái niệm này giúp học sinh hiểu rõ định hướng tương lai." },
+            { id: "cd10-q7", topicId: 10, type: "matching", level: "Vận dụng", question: "Ghép tình huống với cách xử lí:", pairs: [{ left: "Chưa rõ ngành phù hợp", right: "Tìm hiểu thông tin, làm bài tự đánh giá" }, { left: "Kế hoạch học tập chưa hiệu quả", right: "Điều chỉnh mục tiêu và phương pháp" }, { left: "Gia đình góp ý khác ý mình", right: "Lắng nghe, trao đổi và phân tích thông tin" }], explanation: "Lựa chọn ngành nghề cần sự chủ động và cân nhắc." },
+            { id: "cd10-q8", topicId: 10, type: "fill-blank", level: "Nhận biết", question: "Kế hoạch học tập theo định hướng nghề nghiệp cần có mục tiêu, thời gian thực hiện và ________ cụ thể.", answer: "biện pháp", explanation: "Biện pháp cụ thể giúp kế hoạch có tính khả thi." },
+            { id: "cd10-q9", topicId: 10, type: "fill-blank", level: "Thông hiểu", question: "Khi chọn ngành nghề, học sinh cần kết hợp sở thích, năng lực và nhu cầu của ________ lao động.", answer: "thị trường", explanation: "Nhu cầu thị trường lao động ảnh hưởng đến cơ hội nghề nghiệp." },
+            { id: "cd10-q10", topicId: 10, type: "fill-blank", level: "Vận dụng", question: "Trong quá trình thực hiện kế hoạch học tập, học sinh cần thường xuyên kiểm tra và ________ kế hoạch khi cần.", answer: "điều chỉnh", explanation: "Điều chỉnh giúp kế hoạch phù hợp với thực tế." }
+        ];
+
+        // --- UTILS ---
+        const shuffleArray = (array) => [...array].sort(() => Math.random() - 0.5);
+        
+        const normalizeText = (text) => {
+            return text.toLowerCase().trim()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Bỏ dấu
+                .replace(/đ/g, "d").replace(/Đ/g, "D"); // Đổi đ thành d
+        };
+
+        // --- COMPONENTS ---
+
+        // 1. Icon Component (Tạo hình vui nhộn bằng SVG)
+        const TopicIcon = ({ id }) => {
+            const icons = [
+                "🏫", "🔍", "💪", "👨‍👩‍👧‍👦", "🤝", "🌳", "🌍", "💼", "⭐", "📈"
+            ];
+            return <div className="text-4xl">{icons[(id - 1) % 10]}</div>;
+        };
+
+        // 1.5. Màn hình Nhập thông tin học sinh
+        const StudentInfoView = ({ onSubmit }) => {
+            const [name, setName] = useState('');
+            const [className, setClassName] = useState('');
+            const [error, setError] = useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!name.trim() || !className.trim()) {
+                    setError('Em vui lòng nhập đầy đủ Họ tên và Lớp nhé!');
+                    return;
+                }
+                onSubmit({ name: name.trim(), className: className.trim() });
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl p-8 md:p-12 card-shadow w-full max-w-md border-t-8 border-primary hover-bounce">
+                        <div className="text-center mb-8">
+                            <div className="inline-block bg-primary text-white px-6 py-2 rounded-full font-bold text-lg mb-4">HĐTN 11</div>
+                            <h2 className="text-2xl font-extrabold text-primary mb-2">Thông tin học sinh</h2>
+                            <p className="text-gray-600 font-medium">Nhập thông tin để bắt đầu ôn tập</p>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            <div>
+                                <label className="block text-gray-700 font-bold mb-2">Họ và Tên</label>
+                                <input 
+                                    type="text" 
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    placeholder="Ví dụ: Nguyễn Văn A"
+                                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none focus:bg-blue-50 transition-colors"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-gray-700 font-bold mb-2">Lớp</label>
+                                <input 
+                                    type="text" 
+                                    value={className}
+                                    onChange={(e) => setClassName(e.target.value)}
+                                    placeholder="Ví dụ: 11A1"
+                                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none focus:bg-blue-50 transition-colors"
+                                />
+                            </div>
+                            
+                            {error && <div className="text-red-500 font-bold text-center text-sm bg-red-50 p-3 rounded-xl">{error}</div>}
+
+                            <button type="submit" className="w-full bg-accent hover:bg-pink-600 text-white text-xl font-bold py-4 rounded-xl shadow-lg btn-active mt-4">
+                                Vào học ngay 🚀
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        // 2. Trang chủ
+        const HomeView = ({ studentInfo, onSelectTopic, onRandomQuiz }) => (
+            <div className="max-w-6xl mx-auto px-4 py-10">
+                <div className="text-center mb-12">
+                    <div className="inline-block bg-primary text-white px-6 py-2 rounded-full font-bold text-xl mb-4 shadow-lg">HĐTN 11</div>
+                    {studentInfo && <p className="text-lg text-secondary font-bold mb-2">Chào mừng {studentInfo.name} ({studentInfo.className}) 👋</p>}
+                    <h1 className="text-4xl md:text-5xl font-extrabold text-primary mb-4 text-shadow">Ôn tập Hoạt động trải nghiệm, hướng nghiệp 11</h1>
+                    <p className="text-xl text-gray-600 mb-8 font-semibold">Học lý thuyết – Luyện câu hỏi – Vận dụng tình huống</p>
+                    <button onClick={onRandomQuiz} className="bg-accent hover:bg-pink-600 text-white text-xl font-bold py-4 px-10 rounded-full hover-bounce shadow-xl transition-colors btn-active">
+                        Bắt đầu học ngay (Ngẫu nhiên)
+                    </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {TOPICS.map(topic => (
+                        <div key={topic.id} className="bg-white rounded-3xl p-6 card-shadow border-t-4 border-secondary flex flex-col h-full hover-bounce">
+                            <div className="flex items-center gap-4 mb-4">
+                                <div className="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                                    <TopicIcon id={topic.id} />
+                                </div>
+                                <h3 className="text-xl font-bold text-primary leading-tight">Chủ đề {topic.id}: {topic.name}</h3>
+                            </div>
+                            <div className="flex flex-wrap gap-2 mb-6">
+                                {topic.keywords.map((kw, idx) => (
+                                    <span key={idx} className="bg-blue-50 text-blue-700 text-xs px-2 py-1 rounded-md font-semibold border border-blue-100">{kw}</span>
+                                ))}
+                            </div>
+                            <div className="mt-auto flex gap-3">
+                                <button onClick={() => onSelectTopic(topic.id, 'intro')} className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-xl transition-colors">
+                                    Vào ôn tập
+                                </button>
+                                <button onClick={() => onSelectTopic(topic.id, 'quiz')} className="flex-1 bg-secondary hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-xl transition-colors">
+                                    Làm 10 câu
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        // 3. Trang giới thiệu chủ đề
+        const TopicIntroView = ({ topic, onStartQuiz, onBack }) => (
+            <div className="max-w-4xl mx-auto px-4 py-10 min-h-screen flex flex-col justify-center">
+                <button onClick={onBack} className="self-start mb-6 text-primary font-bold hover:underline flex items-center gap-2">
+                    <span>&larr;</span> Quay lại trang chủ
+                </button>
+                
+                <div className="bg-white rounded-3xl p-8 md:p-12 card-shadow border-t-8 border-primary">
+                    <div className="flex flex-col md:flex-row items-center gap-6 mb-8 border-b border-gray-100 pb-8">
+                        <div className="w-24 h-24 rounded-full bg-blue-100 flex items-center justify-center text-6xl">
+                            <TopicIcon id={topic.id} />
+                        </div>
+                        <div className="text-center md:text-left">
+                            <h2 className="text-secondary font-bold text-xl mb-1">Chủ đề {topic.id}</h2>
+                            <h1 className="text-3xl md:text-4xl font-extrabold text-primary leading-tight">{topic.name}</h1>
+                        </div>
+                    </div>
+
+                    <div className="mb-8">
+                        <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <span className="text-accent">💡</span> Kiến thức trọng tâm
+                        </h3>
+                        <ul className="space-y-3">
+                            {topic.summary.map((item, idx) => (
+                                <li key={idx} className="flex items-start gap-3">
+                                    <span className="text-secondary mt-1">✔</span>
+                                    <span className="text-lg text-gray-700">{item}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="mb-10">
+                        <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <span className="text-accent">🔑</span> Từ khóa cần nhớ
+                        </h3>
+                        <div className="flex flex-wrap gap-2">
+                            {topic.keywords.map((kw, idx) => (
+                                <span key={idx} className="bg-pink-50 text-accent text-sm px-3 py-1 rounded-full font-bold border border-pink-100">#{kw}</span>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="text-center">
+                        <button onClick={onStartQuiz} className="bg-primary hover:bg-blue-800 text-white text-xl font-bold py-4 px-12 rounded-full hover-bounce shadow-lg w-full md:w-auto btn-active">
+                            Bắt đầu làm bài chủ đề này
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // 4. Component Câu hỏi Trắc nghiệm
+        const MultipleChoice = ({ question, selected, onSelect, isChecked }) => (
+            <div className="space-y-3 mt-6">
+                {question.options.map((opt, idx) => {
+                    const isSelected = selected === opt;
+                    const isCorrect = opt === question.answer;
+                    
+                    let btnClass = "w-full text-left p-4 rounded-xl font-semibold border-2 transition-all duration-200 text-lg ";
+                    
+                    if (!isChecked) {
+                        btnClass += isSelected ? "border-primary bg-blue-50 text-primary" : "border-gray-200 bg-white hover:border-blue-300 text-gray-700";
+                    } else {
+                        if (isCorrect) {
+                            btnClass += "border-green-500 bg-green-50 text-green-700";
+                        } else if (isSelected && !isCorrect) {
+                            btnClass += "border-red-500 bg-red-50 text-red-700";
+                        } else {
+                            btnClass += "border-gray-200 bg-gray-50 text-gray-400 opacity-50";
+                        }
+                    }
+
+                    return (
+                        <button 
+                            key={idx} 
+                            disabled={isChecked}
+                            onClick={() => onSelect(opt)}
+                            className={btnClass}
+                        >
+                            <span className="inline-block w-8 font-bold">{String.fromCharCode(65 + idx)}.</span> {opt}
+                        </button>
+                    );
+                })}
+            </div>
+        );
+
+        // 5. Component Câu hỏi Ghép nối
+        const Matching = ({ question, selected = {}, onSelect, isChecked }) => {
+            // Random right options once per question
+            const rightOptions = useMemo(() => shuffleArray(question.pairs.map(p => p.right)), [question.id]);
+            
+            return (
+                <div className="space-y-4 mt-6">
+                    {question.pairs.map((pair, idx) => {
+                        const selectedVal = selected[idx] || "";
+                        const isCorrect = selectedVal === pair.right;
+                        
+                        let selectClass = "w-full md:w-1/2 p-3 rounded-xl border-2 font-semibold text-gray-700 outline-none ";
+                        if (!isChecked) {
+                            selectClass += "border-gray-300 focus:border-primary bg-white";
+                        } else {
+                            selectClass += isCorrect ? "border-green-500 bg-green-50 text-green-700" : "border-red-500 bg-red-50 text-red-700";
+                        }
+
+                        return (
+                            <div key={idx} className="flex flex-col md:flex-row items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                                <div className="w-full md:w-1/2 font-bold text-lg text-primary">{pair.left}</div>
+                                <select 
+                                    disabled={isChecked}
+                                    value={selectedVal}
+                                    onChange={(e) => onSelect({...selected, [idx]: e.target.value})}
+                                    className={selectClass}
+                                >
+                                    <option value="" disabled>-- Chọn đáp án tương ứng --</option>
+                                    {rightOptions.map((opt, oIdx) => (
+                                        <option key={oIdx} value={opt}>{opt}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        );
+                    })}
+                </div>
+            );
+        };
+
+        // 6. Component Câu hỏi Điền khuyết
+        const FillBlank = ({ question, selected = "", onSelect, isChecked }) => {
+            // Xử lý chia câu hỏi thành phần trước và sau chỗ trống
+            const parts = question.question.split("________");
+            
+            const isCorrect = normalizeText(selected) === normalizeText(question.answer);
+            
+            let inputClass = "mx-2 px-3 py-1 border-b-2 text-center font-bold text-primary outline-none min-w-[150px] bg-transparent ";
+            if (!isChecked) {
+                inputClass += "border-secondary focus:border-primary focus:bg-blue-50";
+            } else {
+                inputClass += isCorrect ? "border-green-500 text-green-600 bg-green-50" : "border-red-500 text-red-600 bg-red-50";
+            }
+
+            return (
+                <div className="mt-8 bg-blue-50 p-6 rounded-2xl border border-blue-100 text-xl text-gray-800 leading-relaxed">
+                    {parts[0]}
+                    <input 
+                        type="text"
+                        disabled={isChecked}
+                        value={selected}
+                        onChange={(e) => onSelect(e.target.value)}
+                        placeholder="điền vào đây..."
+                        className={inputClass}
+                    />
+                    {parts[1]}
+                </div>
+            );
+        };
+
+        // 7. Màn hình làm bài (Quiz View)
+        const QuizView = ({ questions, title, onFinish, onQuit }) => {
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: { val, isChecked, isCorrect } }
+            
+            const q = questions[currentIndex];
+            const currentAnswerState = answers[q.id] || { val: null, isChecked: false, isCorrect: false };
+
+            const handleSelect = (val) => {
+                setAnswers(prev => ({...prev, [q.id]: { ...prev[q.id], val, isChecked: false }}));
+            };
+
+            const checkAnswer = () => {
+                let isCorrect = false;
+                const val = currentAnswerState.val;
+
+                if (q.type === 'multiple-choice') {
+                    isCorrect = val === q.answer;
+                } else if (q.type === 'matching') {
+                    isCorrect = q.pairs.every((pair, idx) => val && val[idx] === pair.right);
+                } else if (q.type === 'fill-blank') {
+                    isCorrect = val && normalizeText(val) === normalizeText(q.answer);
+                }
+
+                setAnswers(prev => ({
+                    ...prev, 
+                    [q.id]: { ...prev[q.id], isChecked: true, isCorrect }
+                }));
+            };
+
+            const isLastQuestion = currentIndex === questions.length - 1;
+
+            return (
+                <div className="max-w-4xl mx-auto px-4 py-6 min-h-screen flex flex-col">
+                    <div className="flex justify-between items-center mb-4">
+                        <button onClick={onQuit} className="text-gray-500 font-bold hover:text-red-500">✖ Thoát</button>
+                        <span className="font-bold text-primary bg-blue-100 px-4 py-1 rounded-full">{title}</span>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="mb-8">
+                        <div className="flex justify-between text-sm font-bold text-gray-500 mb-2">
+                            <span>Câu {currentIndex + 1}/{questions.length}</span>
+                            <span>{Math.round(((currentIndex + 1) / questions.length) * 100)}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                            <div className="bg-secondary h-3 rounded-full progress-bar-fill" style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}></div>
+                        </div>
+                    </div>
+
+                    {/* Question Card */}
+                    <div className="bg-white rounded-3xl p-6 md:p-8 card-shadow flex-1">
+                        <div className="flex items-center gap-3 mb-4">
+                            <span className="bg-blue-100 text-primary px-3 py-1 rounded-lg text-sm font-bold">{q.level}</span>
+                            <span className="bg-pink-100 text-accent px-3 py-1 rounded-lg text-sm font-bold">
+                                {q.type === 'multiple-choice' ? 'Trắc nghiệm' : q.type === 'matching' ? 'Ghép nối' : 'Điền khuyết'}
+                            </span>
+                        </div>
+                        
+                        <h2 className="text-2xl font-bold text-gray-800 leading-snug">
+                            {q.type !== 'fill-blank' ? q.question : "Đọc kĩ và điền từ thích hợp vào chỗ trống:"}
+                        </h2>
+
+                        {/* Render Question Type */}
+                        {q.type === 'multiple-choice' && <MultipleChoice question={q} selected={currentAnswerState.val} onSelect={handleSelect} isChecked={currentAnswerState.isChecked} />}
+                        {q.type === 'matching' && <Matching question={q} selected={currentAnswerState.val} onSelect={handleSelect} isChecked={currentAnswerState.isChecked} />}
+                        {q.type === 'fill-blank' && <FillBlank question={q} selected={currentAnswerState.val} onSelect={handleSelect} isChecked={currentAnswerState.isChecked} />}
+
+                        {/* Feedback Area */}
+                        {currentAnswerState.isChecked && (
+                            <div className={`mt-6 p-4 rounded-xl border-l-4 ${currentAnswerState.isCorrect ? 'bg-green-50 border-green-500 text-green-800' : 'bg-red-50 border-red-500 text-red-800'}`}>
+                                <h4 className="font-bold text-lg mb-1">
+                                    {currentAnswerState.isCorrect ? "🎉 Chính xác! Em làm rất tốt." : "😢 Chưa đúng. Em hãy xem lại gợi ý bên dưới."}
+                                </h4>
+                                <p className="text-gray-700 font-medium"><strong>Giải thích:</strong> {q.explanation}</p>
+                                {!currentAnswerState.isCorrect && q.type === 'fill-blank' && (
+                                    <p className="mt-2 text-sm">Đáp án đúng là: <strong className="text-primary">{q.answer}</strong></p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Controls */}
+                    <div className="flex flex-wrap justify-between gap-4 mt-6">
+                        <button 
+                            disabled={currentIndex === 0}
+                            onClick={() => setCurrentIndex(prev => prev - 1)}
+                            className="px-6 py-3 rounded-xl font-bold bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:opacity-50"
+                        >
+                            &larr; Câu trước
+                        </button>
+                        
+                        {!currentAnswerState.isChecked ? (
+                            <button 
+                                onClick={checkAnswer}
+                                disabled={
+                                    (q.type === 'multiple-choice' && currentAnswerState.val == null) ||
+                                    (q.type === 'matching' && (!currentAnswerState.val || Object.keys(currentAnswerState.val).length < q.pairs.length)) ||
+                                    (q.type === 'fill-blank' && !currentAnswerState.val)
+                                }
+                                className="px-8 py-3 rounded-xl font-bold bg-secondary text-white hover:bg-yellow-600 disabled:opacity-50 btn-active flex-1 max-w-[200px]"
+                            >
+                                Kiểm tra
+                            </button>
+                        ) : (
+                            isLastQuestion ? (
+                                <button 
+                                    onClick={() => onFinish(answers)}
+                                    className="px-8 py-3 rounded-xl font-bold bg-primary text-white hover:bg-blue-800 hover-bounce btn-active flex-1 max-w-[200px]"
+                                >
+                                    Nộp bài
+                                </button>
+                            ) : (
+                                <button 
+                                    onClick={() => setCurrentIndex(prev => prev + 1)}
+                                    className="px-8 py-3 rounded-xl font-bold bg-primary text-white hover:bg-blue-800 hover-bounce btn-active flex-1 max-w-[200px]"
+                                >
+                                    Câu tiếp theo &rarr;
+                                </button>
+                            )
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // 8. Màn hình Kết quả
+        const ResultView = ({ questions, answers, onRetry, onHome, onRandom }) => {
+            const correctCount = Object.values(answers).filter(a => a.isCorrect).length;
+            const score = correctCount; // Thang 10, mỗi câu 1 điểm vì có 10 câu
+            
+            let message = "";
+            let colorClass = "";
+            if (score <= 4) {
+                message = "Em cần ôn lại kiến thức cơ bản nhé!";
+                colorClass = "text-red-500";
+            } else if (score <= 7) {
+                message = "Em đã nắm được nội dung chính, cần luyện thêm câu vận dụng.";
+                colorClass = "text-secondary";
+            } else {
+                message = "Rất tốt! Em đã hiểu và biết vận dụng kiến thức.";
+                colorClass = "text-green-500";
+            }
+
+            const wrongQuestions = questions.filter(q => !answers[q.id]?.isCorrect);
+
+            return (
+                <div className="max-w-4xl mx-auto px-4 py-10">
+                    <div className="bg-white rounded-3xl p-8 text-center card-shadow mb-8 border-t-8 border-secondary">
+                        <h1 className="text-3xl font-extrabold text-primary mb-2">Kết quả làm bài</h1>
+                        <div className="text-6xl font-black my-6">
+                            <span className={colorClass}>{score}</span><span className="text-gray-300 text-4xl">/10</span>
+                        </div>
+                        <p className={`text-xl font-bold mb-8 ${colorClass}`}>{message}</p>
+                        
+                        <div className="flex flex-col sm:flex-row justify-center gap-4">
+                            <button onClick={onRetry} className="bg-blue-100 hover:bg-blue-200 text-primary font-bold py-3 px-6 rounded-xl btn-active">
+                                ↺ Làm lại bài này
+                            </button>
+                            <button onClick={onRandom} className="bg-secondary hover:bg-yellow-600 text-white font-bold py-3 px-6 rounded-xl btn-active hover-bounce">
+                                🔀 Luyện ngẫu nhiên
+                            </button>
+                            <button onClick={onHome} className="bg-primary hover:bg-blue-800 text-white font-bold py-3 px-6 rounded-xl btn-active hover-bounce">
+                                🏠 Chọn chủ đề khác
+                            </button>
+                        </div>
+                    </div>
+
+                    {wrongQuestions.length > 0 && (
+                        <div className="bg-white rounded-3xl p-6 card-shadow">
+                            <h2 className="text-2xl font-bold text-red-500 mb-6 flex items-center gap-2">
+                                <span>📝</span> Xem lại các câu làm sai
+                            </h2>
+                            <div className="space-y-6">
+                                {wrongQuestions.map((q, idx) => (
+                                    <div key={q.id} className="border border-red-100 bg-red-50/30 p-5 rounded-2xl">
+                                        <p className="font-bold text-gray-800 mb-2">Câu {idx + 1}: {q.type === 'fill-blank' ? q.question.replace("________", "...") : q.question}</p>
+                                        
+                                        <div className="bg-white p-3 rounded-xl text-sm border border-gray-100 mb-2">
+                                            <span className="text-gray-500 font-semibold block mb-1">Đáp án đúng:</span>
+                                            {q.type === 'multiple-choice' && <span className="font-bold text-green-600">{q.answer}</span>}
+                                            {q.type === 'fill-blank' && <span className="font-bold text-green-600">{q.answer}</span>}
+                                            {q.type === 'matching' && (
+                                                <ul className="text-green-600 font-medium">
+                                                    {q.pairs.map((p, i) => <li key={i}>• {p.left} ➔ {p.right}</li>)}
+                                                </ul>
+                                            )}
+                                        </div>
+                                        
+                                        <p className="text-sm text-gray-600"><strong>Giải thích:</strong> {q.explanation}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // 9. Component Ứng dụng chính (App)
+        const App = () => {
+            const [view, setView] = useState('INFO'); // Bắt đầu ở màn hình INFO
+            const [studentInfo, setStudentInfo] = useState(null); // Lưu thông tin HS
+            const [selectedTopicId, setSelectedTopicId] = useState(null);
+            const [quizQuestions, setQuizQuestions] = useState([]);
+            const [quizAnswers, setQuizAnswers] = useState(null);
+
+            // Xử lý lưu thông tin
+            const handleStudentInfoSubmit = (info) => {
+                setStudentInfo(info);
+                setView('HOME');
+            };
+
+            // Xử lý chọn chủ đề
+            const handleSelectTopic = (topicId, targetView) => {
+                setSelectedTopicId(topicId);
+                if (targetView === 'intro') {
+                    setView('TOPIC_INTRO');
+                } else {
+                    startQuiz(topicId);
+                }
+            };
+
+            // Bắt đầu làm bài
+            const startQuiz = (topicId) => {
+                let pool = [];
+                if (topicId) {
+                    pool = QUESTIONS.filter(q => q.topicId === topicId);
+                } else {
+                    pool = [...QUESTIONS];
+                }
+                // Random 10 câu
+                const selectedQuestions = shuffleArray(pool).slice(0, 10);
+                setQuizQuestions(selectedQuestions);
+                setQuizAnswers(null);
+                setView('QUIZ');
+            };
+
+            // Hoàn thành làm bài
+            const handleFinishQuiz = (answers) => {
+                setQuizAnswers(answers);
+                setView('RESULT');
+
+                // --- LOGIC GỬI DỮ LIỆU LÊN GOOGLE SHEET ---
+                // 1. Tính toán dữ liệu
+                const correctCount = Object.values(answers).filter(a => a.isCorrect).length;
+                const topicName = selectedTopicId ? `Chủ đề ${selectedTopicId}` : "Ngẫu nhiên";
+                
+                // 2. Dán URL Ứng dụng Web (Web app URL) của bạn vào đây
+                const scriptURL = 'https://script.google.com/macros/s/AKfycbwaSA9N32UcwYPHjBR7fwKVQ2w9dIAyiSNqrBAj03b6dK8Ai_IW_NQsPc76edE7NXzCWg/exec';
+                
+                // 3. Gửi request (Dùng FormData và mode 'no-cors' để tránh lỗi bảo mật trình duyệt)
+                try {
+                    const formData = new FormData();
+                    formData.append('name', studentInfo.name);
+                    formData.append('className', studentInfo.className);
+                    formData.append('topic', topicName);
+                    formData.append('score', correctCount);
+                    formData.append('total', 10);
+
+                    fetch(scriptURL, {
+                        method: 'POST',
+                        body: formData,
+                        mode: 'no-cors'
+                    }).then(() => {
+                        console.log('Đã lưu điểm lên Google Sheet thành công!');
+                    }).catch(error => {
+                        console.error('Lỗi khi gửi dữ liệu lên Google Sheet:', error);
+                    });
+                } catch (error) {
+                    console.error('Lỗi hệ thống:', error);
+                }
+            };
+
+            // Render views
+            return (
+                <div className="font-sans">
+                    {view === 'INFO' && (
+                        <StudentInfoView onSubmit={handleStudentInfoSubmit} />
+                    )}
+
+                    {view === 'HOME' && (
+                        <HomeView 
+                            studentInfo={studentInfo}
+                            onSelectTopic={handleSelectTopic} 
+                            onRandomQuiz={() => { setSelectedTopicId(null); startQuiz(null); }} 
+                        />
+                    )}
+                    
+                    {view === 'TOPIC_INTRO' && selectedTopicId && (
+                        <TopicIntroView 
+                            topic={TOPICS.find(t => t.id === selectedTopicId)}
+                            onStartQuiz={() => startQuiz(selectedTopicId)}
+                            onBack={() => setView('HOME')}
+                        />
+                    )}
+
+                    {view === 'QUIZ' && (
+                        <QuizView 
+                            questions={quizQuestions}
+                            title={selectedTopicId ? `Chủ đề ${selectedTopicId}` : "Luyện tập ngẫu nhiên"}
+                            onFinish={handleFinishQuiz}
+                            onQuit={() => setView('HOME')}
+                        />
+                    )}
+
+                    {view === 'RESULT' && quizAnswers && (
+                        <ResultView 
+                            questions={quizQuestions}
+                            answers={quizAnswers}
+                            onRetry={() => startQuiz(selectedTopicId)}
+                            onHome={() => setView('HOME')}
+                            onRandom={() => { setSelectedTopicId(null); startQuiz(null); }}
+                        />
+                    )}
+                </div>
+            );
+        };
+
+        // Render React
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
